@@ -1,0 +1,12 @@
+{
+  "limit": 5,
+  "task": 1.5,
+  "spent": 0,
+  "prices": {
+    "gemini-4-neon": {
+      "input": 3,
+      "output": 15,
+      "cached": 0.15
+    }
+  }
+}

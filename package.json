@@ -1,0 +1,10 @@
+{
+  "name": "selfmade",
+  "description": "A minimal coding agent that changes its own code when you ask it for a new capability.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

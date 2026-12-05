@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Starts the agent in its sandbox, a Docker container.
+#
+#   ./run [project-dir]     project-dir is the agent's working directory (default: ./work)
+set -euo pipefail
+root=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$root/work"
+work=$(cd "${1:-$root/work}" && pwd)
+
+# Settings can be in .env next to this file, as NAME=value lines. A variable that is already set wins.
+if [ -f "$root/.env" ]; then
+  while IFS='=' read -r name value || [ -n "$name" ]; do
+    if [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] && [ -z "${!name+set}" ]; then export "$name=$value"; fi
+  done < "$root/.env"
+fi
+: "${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY in the environment or in .env}"
+
+docker build -q -t selfmade - < "$root/Dockerfile" > /dev/null
+[ -t 0 ] && tty=-it || tty=-i
+
+# The container sees two host directories: this repo (/selfmade) and the project (/work).
+# The three files that define the sandbox and the restart logic are read-only in it.
+# Port 7777 of the container is published on this machine only, on SELFMADE_PORT (default 7777).
+exec docker run --rm $tty --init \
+  -e ANTHROPIC_API_KEY -e ANTHROPIC_BASE_URL -e SELFMADE_MODEL -e SELFMADE_PORT \
+  -p "127.0.0.1:${SELFMADE_PORT:-7777}:7777" \
+  -v "$root:/selfmade" -v "$work:/work" \
+  -v "$root/run:/selfmade/run:ro" -v "$root/Dockerfile:/selfmade/Dockerfile:ro" -v "$root/supervisor.js:/selfmade/supervisor.js:ro" \
+  selfmade

@@ -1,0 +1,7 @@
+node_modules/
+state/
+work/
+evals/runs/
+.env
+play/
+evals/budget.json
