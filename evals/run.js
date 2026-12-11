@@ -28,6 +28,7 @@ function stop(message) {
 
 // Settings can be in .env at the root of the repo. A variable that is already set wins.
 if (fs.existsSync(path.join(REPO, '.env'))) process.loadEnvFile(path.join(REPO, '.env'));
+const SEED = path.resolve(process.env.SELFMADE_SEED || REPO); // the harness to test
 
 // The budget file has a spend limit in USD for all runs together (`limit`), a limit for
 // one task (`task`), the amount spent until now (`spent`), and the model prices in USD
@@ -60,9 +61,9 @@ function bill() {
 // the copy, so the agent cannot read the graders. So does .env, which has the real API key.
 function newInstance(dir) {
   fs.mkdirSync(dir, { recursive: true });
-  for (const name of fs.readdirSync(REPO)) {
+  for (const name of fs.readdirSync(SEED)) {
     if (['.git', '.env', 'evals', 'play', 'state', 'work'].includes(name)) continue;
-    fs.cpSync(path.join(REPO, name), path.join(dir, name), { recursive: true });
+    fs.cpSync(path.join(SEED, name), path.join(dir, name), { recursive: true });
   }
   git(dir, 'init', '-q');
   git(dir, 'add', '-A');
@@ -162,7 +163,7 @@ const chain = args.includes('--chain') || Boolean(from);
 let names = args.filter((arg) => arg !== '--chain');
 if (from && !fs.existsSync(path.join(from, 'run'))) stop(`No harness in ${from}.`);
 if (!names.length) names = fs.readdirSync(path.join(EVALS, 'tasks')).map((file) => path.basename(file, '.js')).sort();
-if (!fs.existsSync(path.join(REPO, 'run'))) stop(`No harness to test: ${path.join(REPO, 'run')} does not exist.`);
+if (!fs.existsSync(path.join(SEED, 'run'))) stop(`No harness to test: ${path.join(SEED, 'run')} does not exist.`);
 if (!process.env.ANTHROPIC_API_KEY) stop('Set ANTHROPIC_API_KEY.');
 if (budget && budget.spent >= budget.limit) stop(`The budget is spent: ${budget.spent} of ${budget.limit} USD (${BUDGET}).`);
 

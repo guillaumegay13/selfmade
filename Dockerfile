@@ -8,4 +8,4 @@ RUN apt-get update \
  && git config --system user.email selfmade@localhost \
  && git config --system --add safe.directory '*'
 WORKDIR /work
-CMD ["sh", "-c", "[ -d /selfmade/node_modules ] || npm ci --prefix /selfmade --silent; exec node /selfmade/supervisor.js"]
+CMD ["node", "/selfmade/supervisor.js"]

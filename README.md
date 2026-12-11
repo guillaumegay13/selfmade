@@ -1,8 +1,8 @@
 # selfmade
 
-A 212-line coding agent. You say what you need, and it builds it into itself.
+A 74-line coding agent. You say what you need, and it builds it into itself.
 
-The agent is one file, `agent.js`, with five tools: `read`, `write`, `edit`, `bash` and `restart`. It has no plugin system. When you ask for something that it cannot do, it edits its own code, restarts, and continues the conversation in the new code. A fixed supervisor commits each version, and restores the last version that worked when a change breaks the agent.
+The agent is one file, `agent.js`: one loop and one prompt. It has one tool, bash. When the model's reply has a `bash` block, the agent runs it and gives the output back to the model. It has no plugin system and no dependency. When you ask for something that it cannot do, it edits its own code, restarts, and continues the conversation in the new code. A fixed supervisor commits each version.
 
 Each copy starts the same and becomes different, because each person asks for different things.
 
@@ -34,7 +34,7 @@ git log --oneline
 
 ## What one copy became
 
-These are commit messages that the agent wrote for itself in the first test copy, in order. Each one followed a user request.
+These are commit messages that the agent wrote for itself in the first test copy, in order. Each one followed a user request. That copy started from an earlier seed, which had 212 lines and five tools.
 
 ```
 Compact and bound conversation context to stay under the 40,000-character API request limit
@@ -51,19 +51,20 @@ It also made a typical mistake. It wrote the 40,000-character limit of the first
 
 ## How a self-change works
 
-1. The agent edits its code and calls `restart` with a commit message.
-2. `supervisor.js` commits the change and starts the new code.
+1. The agent edits its code, commits the change with a message, and replies with a `bash` block that has only the word `restart`.
+2. `agent.js` saves the session and exits with code 75. `supervisor.js` commits what is not yet committed and starts the new code.
 3. The new code loads the session and continues the turn.
-4. If the new code fails before it completes a model call, the supervisor restores the last version that worked (git tag `selfmade-good`) and gives the agent the error. The failed version stays in the git history.
 
-Your clone is the agent: each self-change is a commit in it. The supervisor also commits any uncommitted change before it starts the agent. To undo a self-change, use `git revert`.
+There is no rollback. If the new code does not start, the agent stops. To go back, use `git log` to find the last commit that worked, and `git revert`.
+
+Your clone is the agent: each self-change is a commit in it. The supervisor also commits any uncommitted change before it starts the agent.
 
 ## Files
 
 | File | Lines | Role | The agent can change it |
 |---|---|---|---|
-| `agent.js` | 212 | The loop, the tools, the prompt, the terminal | Yes |
-| `supervisor.js` | 63 | Commit, restart and rollback | No, read-only in the sandbox |
+| `agent.js` | 74 | The loop, the prompt, the terminal | Yes |
+| `supervisor.js` | 11 | Commit and restart | No, read-only in the sandbox |
 | `run` | 29 | Starts the sandbox | No, read-only in the sandbox |
 | `Dockerfile` | 11 | The sandbox image | No, read-only in the sandbox |
 | `state/` | | The session and the agent's data, not in git | Yes |
@@ -90,7 +91,7 @@ SELFMADE_MODEL=auto
 
 ## Models
 
-The result depends on the model. `gemini-4-neon` passed the five basic eval tasks on the seed, and four hard tasks on one growing copy. That is one run for each task, not a pass rate. A weaker model can fail to extend itself. To test a model, see `evals/README.md`.
+The result depends on the model. `gemini-4-neon` passed the five basic eval tasks on the seed. That is one run for each task, not a pass rate. This model sometimes returns an empty reply; the seed then asks again. The hard tasks were passed by the earlier 212-line seed, on one growing copy; they are not yet run on this seed. A weaker model can fail to extend itself. To test a model, see `evals/README.md`.
 
 ## Safety
 
@@ -107,7 +108,10 @@ Each self-change is a commit with a message that the agent wrote, so your fork i
 
 ## Limits
 
-- The rollback covers a version that fails before its first model call. It does not cover a version that hangs, or a version that runs and does the wrong thing.
+- There is no rollback. A self-change that does not start stops the agent, until you restore an earlier commit.
+- A model call that fails stops the agent. Start it again: it continues the turn. An empty reply is not a failure: the agent asks again, 5 times at most.
+- The model's reply is not streamed. You see it when it is complete.
+- If the model writes more than one `bash` block in a reply, the agent runs the text from the first block to the last as one command. The command usually fails, and the model corrects itself in the next reply.
 - The agent can write to `.git`.
 - If several lines are piped to stdin and the agent restarts, the lines after the current one are lost.
 

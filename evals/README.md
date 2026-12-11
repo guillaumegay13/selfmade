@@ -12,6 +12,7 @@ node evals/run.js                       # all tasks, each on a fresh copy of the
 node evals/run.js read-image            # one task
 node evals/run.js --chain read-image read-image fix-test
 node evals/run.js --from evals/runs/<time>/harness fix-test   # continue a chain on an existing copy
+SELFMADE_SEED=<dir> node evals/run.js   # test a harness that is in another directory
 ```
 
 The runner reads the settings in `.env` at the root of the repo. Only one harness can use a port at a time: set `SELFMADE_PORT` to run the evals while another copy uses port 7777.
